@@ -2,10 +2,9 @@
 @font-face{font-family:Barlow;font-weight:600;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
-:root{color-scheme:light dark;
---bg:#f1f4f1;--card:#fff;--ink:#14231c;--soft:#566a60;--line:#d8e0da;--green:#17693f;--wash:#e3f0e7;--pitch:#12392a;--gold:#ffd447;--red:#a8321f;--field:#fff;
+:root{color-scheme:light;
+--bg:#fff;--card:#fff;--ink:#14231c;--soft:#566a60;--line:#d8e0da;--green:#17693f;--wash:#e3f0e7;--pitch:#12392a;--gold:#ffd447;--red:#a8321f;--field:#fff;
 --cond:"Barlow Condensed","Arial Narrow",sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1612;--card:#15221c;--ink:#e9f1ec;--soft:#9db1a6;--line:#2a3b33;--green:#63c78f;--wash:#1b3528;--red:#ff9c88;--field:#0f1a15}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Barlow,system-ui,sans-serif}
 h1,h2,h3{font-family:var(--cond);line-height:1.1;margin:0;text-wrap:balance}
@@ -49,7 +48,6 @@ input.g{width:46px;text-align:center;padding:4px;font:700 1.3rem var(--cond);app
 input.g::-webkit-inner-spin-button{display:none}
 button.b{font:600 1rem Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:7px;border:1px solid var(--soft);background:transparent;color:var(--ink);cursor:pointer}
 button.b.main{background:var(--pitch);border-color:var(--pitch);color:#fff}
-@media(prefers-color-scheme:dark){button.b.main{background:var(--green);border-color:var(--green);color:#0d1612}}
 button.b.danger{color:var(--red);border-color:var(--red)}
 button.b:disabled{opacity:.5;cursor:not-allowed}
 button.x{border:0;background:none;color:var(--soft);font:inherit;min-width:44px;min-height:44px;cursor:pointer}
@@ -93,7 +91,6 @@ button.star{font-size:1.5rem;line-height:1}button.star.on{color:var(--green)}
 
 /* blasons, graphiques */
 :root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647;--loss:#b3402f}
-@media(prefers-color-scheme:dark){:root{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}}
 .crest{flex:none;display:block}
 .who{display:inline-flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
 .match .h .who{flex-direction:row-reverse}
@@ -133,12 +130,12 @@ tr.q td{background:var(--wash)}
 .fate{display:block;font-size:.78rem;font-weight:600;line-height:1.2}.fate.in{color:var(--green)}.fate.out{color:var(--soft)}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}.key span{display:flex;align-items:center;gap:6px}.key i{width:4px;height:14px;background:var(--green)}
 .kos{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-/* tableau final : bleu nuit dans les deux thèmes */
-.night{background:radial-gradient(ellipse at 50% 45%,#1b2686,#0a0f45 62%,#070a30);border-radius:16px;padding:14px 10px;color:#fff}
-.night .chart{overflow-x:auto;min-height:260px}
-.night .bl path{fill:none;stroke:#dfe4ff;stroke-width:2}.night .bl.won path{stroke:#ffd447;stroke-width:3}
-.night rect{fill:#0d1454;stroke:#fff;stroke-width:2.5}.night .champ rect{stroke:#ffd447;stroke-width:4;fill:none}
-.night .out .crest{opacity:.35}.night .out rect{stroke:#8f99d6}.night .cup{fill:#ffd447;opacity:.9}
-.night text.bt{font:700 30px var(--cond);fill:#fff}.night text.bs{fill:#c3cbf7;font-size:14px}
-.night text.bn{fill:#fff;font-weight:600;font-size:13px}.night .out text.bn{fill:#a5aee0;font-weight:400}.night .champ text.bn{fill:#ffd447;font-size:16px}
-.night circle.ql{fill:#c3cbf7}.night circle.qw{fill:#ffd447}.night text.bq{font-family:var(--cond);font-weight:700;fill:#0a0f45}
+/* tableau final */
+.tree{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 10px}
+.tree .chart{overflow-x:auto;min-height:260px}
+.tree .bl path{fill:none;stroke:#8fa196;stroke-width:2}.tree .bl.won path{stroke:#d99a00;stroke-width:3.5}
+.tree rect{fill:#fff;stroke:var(--pitch);stroke-width:2.5}.tree .champ rect{stroke:#d99a00;stroke-width:4;fill:#fffaea}
+.tree .out .crest{opacity:.4}.tree .out rect{stroke:#b4c1b9}.tree .cup{fill:#d99a00}
+.tree text.bt{font:700 30px var(--cond);fill:var(--ink)}.tree text.bs{fill:var(--soft);font-size:14px}
+.tree text.bn{fill:var(--ink);font-weight:600;font-size:13px}.tree .out text.bn{fill:var(--soft);font-weight:400}.tree .champ text.bn{font-size:16px}
+.tree circle.ql{fill:#dbe3de}.tree circle.qw{fill:#ffd447}.tree text.bq{font-family:var(--cond);font-weight:700;fill:var(--ink)}

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../js/engine.js?v=8';
-import { rankHistory, moves, fate, form, totals } from '../js/stats.js?v=8';
-import { crests, pickCrest, CREST_MAX } from '../js/crest.js?v=8';
-import { demoTournament } from '../js/demo.js?v=8';
+import * as E from '../js/engine.js?v=9';
+import { rankHistory, moves, fate, form, totals } from '../js/stats.js?v=9';
+import { crests, pickCrest, CREST_MAX } from '../js/crest.js?v=9';
+import { demoTournament } from '../js/demo.js?v=9';
 
 test('historique des rangs cohérent avec le classement', () => {
   const t = demoTournament();

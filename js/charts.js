@@ -1,5 +1,5 @@
 // Graphiques en SVG et HTML, redessinés à la largeur disponible.
-import { svg, crest, TROPHY } from './crest.js?v=8';
+import { svg, crest, TROPHY } from './crest.js?v=9';
 
 const painters = new WeakMap();
 const watcher = new ResizeObserver((list) => list.forEach(({ target }) => {
@@ -152,11 +152,11 @@ export function mirrorBracket({ ko, depth, players, title, sub, label, info, win
       }
     }
     const final = ko?.rounds[R - 1][0], side = final && winnerSide(final), champ = side && final[side];
+    place(cx, cy, cup, champ, 'champ');
     if (!champ) {
       const k = (cup * 0.62) / 46;
       boxes.append(svg('path', { d: TROPHY, class: 'cup', transform: `translate(${cx - 20 * k} ${cy - 23 * k}) scale(${k})` }));
     }
-    place(cx, cy, cup, champ, 'champ');
     return root;
   }, fitNames);
 }

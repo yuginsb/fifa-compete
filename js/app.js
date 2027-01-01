@@ -1,9 +1,9 @@
-import * as E from './engine.js?v=8';
-import { crest, crests, pickCrest } from './crest.js?v=8';
-import { rankHistory, moves, fate, form, totals } from './stats.js?v=8';
-import { rankChart, mirrorBracket, goalsChart, hideTip } from './charts.js?v=8';
-import { demoTournament } from './demo.js?v=8';
-import { local, fetchRemote, publish, tokenUrl } from './store.js?v=8';
+import * as E from './engine.js?v=9';
+import { crest, crests, pickCrest } from './crest.js?v=9';
+import { rankHistory, moves, fate, form, totals } from './stats.js?v=9';
+import { rankChart, mirrorBracket, goalsChart, hideTip } from './charts.js?v=9';
+import { demoTournament } from './demo.js?v=9';
+import { local, fetchRemote, publish, tokenUrl } from './store.js?v=9';
 
 const $ = (s) => document.querySelector(s);
 const PLURAL = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -260,7 +260,7 @@ function koCard(m, final) {
 function bracket(ko, n, sub) {
   const names = ko && ko.rounds.map((_, r) => E.roundName(ko, r));
   const ends = ko && E.winner(ko.rounds.at(-1)[0]);
-  return h('div', { class: 'night', tabindex: 0, role: 'group', 'aria-label': 'Tableau final' }, mirrorBracket({
+  return h('div', { class: 'tree', tabindex: 0, role: 'group', 'aria-label': 'Tableau final' }, mirrorBracket({
     ko, depth: Math.max(1, Math.ceil(Math.log2(n))), players: chartPlayers(), title: state.name, sub, winnerSide: E.winnerSide,
     label: ends ? `Tableau final. Vainqueur : ${pname(ends)}.` : `Tableau final, ${sub}.${ko ? ' Le détail des matchs est sous le tableau.' : ''}`,
     info: (m, r) => [[names[r], time(m.slot)].filter(Boolean).join(', '), ['a', 'b'].map((s) => [m[`s${s}`] == null ? '–' : `${m[`s${s}`]}${m[`p${s}`] != null ? ` (${m[`p${s}`]})` : ''}`, pname(m[s])])],
@@ -425,7 +425,7 @@ function go(t) { tab = t; history.replaceState(null, '', `#${t}`); render(); scr
 
 function render() {
   stale = false;
-  const k = document.activeElement?.dataset?.k, scroll = $('.night .chart')?.scrollLeft;
+  const k = document.activeElement?.dataset?.k, scroll = $('.tree .chart')?.scrollLeft;
   const drafts = [...document.querySelectorAll('#app [name]')].map((x) => [x.name, x.value]).filter(([, v]) => v);
   const all = E.allMatches(state), done = all.filter(E.isDone).length, champ = E.champion(state);
   document.title = state.name;
@@ -439,7 +439,7 @@ function render() {
     h('main', { class: 'wrap' }, DEMO && h('div', { class: 'note bar' }, 'Compète d’exemple : joueurs et scores fictifs. ', h('span', { class: 'row' }, DEMO === 2 ? h('a', { href: '?demo=1#poules' }, 'Exemple en phase de poules') : h('a', { href: '?demo=2#finale' }, 'Exemple en phase finale'), h('a', { href: './' }, 'Ouvrir la vraie compète'))), { poules: viewGroups, programme: viewProgramme, stats: viewStats, finale: viewFinal, organisation: viewAdmin }[tab]()));
   drafts.forEach(([name, v]) => { const x = document.querySelector(`#app [name="${name}"]`); if (x) x.value = v; });
   if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
-  if (scroll) { const b = $('.night .chart'); if (b) requestAnimationFrame(() => { b.scrollLeft = scroll; }); }
+  if (scroll) { const b = $('.tree .chart'); if (b) requestAnimationFrame(() => { b.scrollLeft = scroll; }); }
 }
 
 render();
