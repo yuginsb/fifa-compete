@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../js/engine.js';
+import * as E from '../js/engine.js?v=5';
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `p${i}`);
 const make = (n, groups, over = {}) => {

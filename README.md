@@ -22,8 +22,11 @@ Victoire 3 points, nul 1 point. Égalité : différence de buts, buts marqués, 
 
 - `js/engine.js` : règles de la compète (fonctions pures, testées)
 - `js/store.js` : lecture et publication des données, seul fichier à remplacer pour changer de stockage
+- `js/stats.js`, `js/charts.js` : statistiques et graphiques
+- `js/crest.js` : blasons générés, un numéro par joueur
+- `js/demo.js` : compète d'exemple fictive, sur `?demo=1`, jamais enregistrée
 - `js/app.js` : interface
 
 Police Barlow sous licence OFL (`fonts/OFL.txt`).
 
-À chaque mise à jour du code, augmenter `?v=` dans `index.html`, `js/app.js` et `js/store.js` : les navigateurs chargent alors tous les fichiers de la même version.
+À chaque mise à jour du code, augmenter `?v=` dans `index.html` et tous les fichiers de `js/` et `test/` : les navigateurs chargent alors tous les fichiers de la même version.

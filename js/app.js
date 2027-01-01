@@ -1,10 +1,20 @@
-import * as E from './engine.js?v=4';
-import { local, fetchRemote, publish, tokenUrl } from './store.js?v=4';
+import * as E from './engine.js?v=5';
+import { crest, crests, pickCrest } from './crest.js?v=5';
+import { rankHistory, form, totals } from './stats.js?v=5';
+import { rankChart, goalsChart, hideTip } from './charts.js?v=5';
+import { demoTournament } from './demo.js?v=5';
+import { local, fetchRemote, publish, tokenUrl } from './store.js?v=5';
 
 const $ = (s) => document.querySelector(s);
 const PLURAL = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
-let state = local.state || E.newTournament();
-let tab = ['poules', 'programme', 'finale', 'organisation'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'poules';
+const DEMO = new URLSearchParams(location.search).has('demo');
+const TABS = [['poules', 'Poules'], ['programme', 'Programme'], ['finale', 'Finale'], ['stats', 'Stats'], ...(DEMO ? [] : [['organisation', 'Organisation']])];
+const isTab = (x) => TABS.some(([id]) => id === x);
+const organizer = () => !DEMO && local.organizer;
+let state = DEMO ? demoTournament() : local.state || E.newTournament();
+let badges = new Map();
+const openGroups = new Map();
+let tab = isTab(location.hash.slice(1)) ? location.hash.slice(1) : 'poules';
 let filter = '';
 let sync = 'loading'; // loading | ok | offline | local | saving | conflict | token | error
 let conflict = null, timer = null, busy = false, edits = 0;
@@ -26,7 +36,8 @@ const btn = (label, onclick, cls = '', props = {}) => h('button', { type: 'butto
 const player = (id) => state.players.find((p) => p.id === id);
 const pname = (id, fallback = 'À déterminer') => player(id)?.name || fallback;
 const time = (slot) => E.slotTime(state.settings, slot)?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const who = (id) => h('span', {}, pname(id), player(id)?.team && h('span', { class: 'team' }, player(id).team));
+const badge = (id, size) => crest(badges.get(id) ?? 0, size);
+const who = (id, size = 26) => h('span', { class: 'who' }, player(id) && badge(id, size), h('span', {}, pname(id), player(id)?.team && h('span', { class: 'team' }, player(id).team)));
 
 function toast(text) {
   const t = $('#toast');
@@ -45,6 +56,7 @@ function ask(title, text, yes, danger = true) {
 
 // ---------- enregistrement ----------
 function commit() {
+  if (DEMO) return;
   state.updatedAt = Date.now();
   edits++;
   local.state = state; local.dirty = true;
@@ -92,7 +104,7 @@ function refresh() {
 addEventListener('focusout', () => { if (stale) setTimeout(redraw, 0); });
 
 async function pull() {
-  if (busy) return;
+  if (busy || DEMO) return;
   busy = true;
   const at = edits;
   try {
@@ -135,7 +147,7 @@ function scoreInput(m, key, side, after) {
   });
 }
 const afterKo = () => E.propagate(state.ko);
-const canScore = (ko) => local.organizer && (ko || !state.ko);
+const canScore = (ko) => organizer() && (ko || !state.ko);
 
 function matchRow({ m, ko, label }, where) {
   const w = ko ? E.winnerSide(m) : E.played(m) && m.sa !== m.sb ? (m.sa > m.sb ? 'a' : 'b') : null;
@@ -157,25 +169,54 @@ function matchRow({ m, ko, label }, where) {
 // ---------- écrans ----------
 const empty = (title, text, action) => h('div', { class: 'card empty' }, h('h2', {}, title), h('p', { class: 'soft' }, text), action);
 const notDrawn = () => empty('Les poules ne sont pas encore tirées',
-  local.organizer ? 'Ajoute les joueurs puis lance le tirage.' : 'Reviens après le tirage au sort.',
-  local.organizer ? btn('Préparer la compète', () => go('organisation'), 'main') : null);
+  organizer() ? 'Ajoute les joueurs puis lance le tirage.' : 'Reviens après le tirage au sort.',
+  organizer() ? btn('Préparer la compète', () => go('organisation'), 'main') : null);
 
 function viewGroups() {
   if (!state.groups.length) return notDrawn();
   const q = state.settings.qualifiers;
   return [
     h('p', { class: 'soft' }, `Les ${q > 1 ? `${q} premiers` : 'premiers'} de chaque poule se qualifient. Égalité : différence de buts, buts marqués, puis confrontation directe.`),
-    local.organizer && state.ko && h('p', { class: 'note' }, 'La phase finale est lancée : les scores de poule sont verrouillés. Pour les corriger, annule d’abord la phase finale dans son onglet.'),
+    organizer() && state.ko && h('p', { class: 'note' }, 'La phase finale est lancée : les scores de poule sont verrouillés. Pour les corriger, annule d’abord la phase finale dans son onglet.'),
     h('div', { class: 'groups' }, state.groups.map((_, g) => {
       const ms = state.matches.filter((m) => m.g === g);
       return h('section', { class: 'card' }, h('h2', {}, `Poule ${E.groupName(g)}`),
         h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, h('span', { 'aria-label': 'Rang' }, '')), h('th', { class: 'n' }, 'Joueur'),
-          [['J', 'Joués'], ['G', 'Gagnés'], ['N', 'Nuls'], ['P', 'Perdus'], ['Diff', 'Différence de buts'], ['Pts', 'Points']].map(([a, t]) => h('th', { title: t }, a)))),
+          [['J', 'Joués'], ['G', 'Gagnés'], ['N', 'Nuls'], ['P', 'Perdus'], ['Buts', 'Marqués et encaissés', 'wide'], ['Diff', 'Différence de buts'], ['Pts', 'Points'], ['Forme', 'Cinq derniers matchs', 'wide']].map(([a, t, c]) => h('th', { title: t, class: c }, a)))),
         h('tbody', {}, E.groupStandings(state, g).map((r, i) => h('tr', { class: i < q ? 'q' : '' },
-          h('td', { class: 'pos' }, String(i + 1)), h('td', { class: 'n' }, who(r.id)),
-          [r.j, r.g, r.n, r.p, r.diff > 0 ? `+${r.diff}` : r.diff].map((v) => h('td', {}, String(v))), h('td', { class: 'pts' }, String(r.pts)))))),
-        ms.map((m) => matchRow({ m, ko: false }, 'poule')));
+          h('td', { class: 'pos' }, String(i + 1)), h('td', { class: 'n' }, who(r.id, 30)),
+          [r.j, r.g, r.n, r.p].map((v) => h('td', {}, String(v))), h('td', { class: 'wide' }, `${r.bp}:${r.bc}`), h('td', {}, r.diff > 0 ? `+${r.diff}` : String(r.diff)), h('td', { class: 'pts' }, String(r.pts)),
+          h('td', { class: 'wide' }, h('span', { class: 'forme' }, form(state, r.id).map((x) => h('span', { class: `r${x}`, title: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[x] }, x)))))))),
+        h('h3', { class: 'sub' }, 'Évolution du classement'), rankCard(g),
+        h('details', { class: 'list', open: openGroups.get(g) ?? organizer(), ontoggle: (e) => openGroups.set(g, e.target.open) },
+          h('summary', {}, `Matchs (${ms.filter(E.played).length} sur ${ms.length} joués)`),
+          [...new Set(ms.map((m) => m.round))].sort((a, b) => a - b).map((r) => [h('h4', {}, `Journée ${r}`), ms.filter((m) => m.round === r).map((m) => matchRow({ m, ko: false }, 'poule'))])));
     })),
+  ];
+}
+
+const chartPlayers = () => new Map(state.players.map((p) => [p.id, { name: p.name, crest: badges.get(p.id) }]));
+
+function rankCard(g) {
+  const { days, ranks } = rankHistory(state, g);
+  if (!days) return h('p', { class: 'soft small' }, 'Le graphique apparaîtra dès le premier score.');
+  return rankChart({ days, ranks, qualifiers: state.settings.qualifiers, players: chartPlayers(), label: `Évolution du classement de la poule ${E.groupName(g)}. ${E.groupStandings(state, g).map((r, i) => `${i + 1} ${pname(r.id)}`).join(', ')}.` });
+}
+
+function viewStats() {
+  const t = totals(state), dec = (x) => x.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  if (!t.matches) return empty('Pas encore de statistiques', 'Elles apparaîtront dès le premier score.');
+  const tile = (label, value, detail) => h('div', { class: 'card tile' }, h('p', { class: 'soft small' }, label), h('div', { class: 'val' }, value), h('p', { class: 'soft small' }, detail));
+  const b = t.big && (t.big.sa > t.big.sb ? [t.big.a, t.big.b, t.big.sa, t.big.sb] : [t.big.b, t.big.a, t.big.sb, t.big.sa]);
+  return [
+    h('div', { class: 'tiles' },
+      tile('Buts marqués', String(t.goals), `en ${PLURAL(t.matches, 'match')}, ${dec(t.goals / t.matches)} par match`),
+      tile('Meilleure attaque', who(t.attack.id, 34), `${dec(t.attack.bp / t.attack.j)} buts marqués par match`),
+      tile('Meilleure défense', who(t.defence.id, 34), `${dec(t.defence.bc / t.defence.j)} buts encaissés par match`),
+      b && tile('Plus large victoire', who(b[0], 34), `${b[2]} – ${b[3]} contre ${pname(b[1])}`)),
+    h('section', { class: 'card' }, h('h2', {}, 'Buts par joueur'),
+      h('div', { class: 'legend' }, h('span', {}, h('i', { class: 'k2' }), 'Encaissés'), h('span', {}, h('i', { class: 'k1' }), 'Marqués')),
+      goalsChart(t.rows, chartPlayers())),
   ];
 }
 
@@ -216,11 +257,11 @@ function viewFinal() {
     };
     return empty(left ? `Encore ${PLURAL(left, 'match')} de poule` : 'Les poules sont terminées',
       `${PLURAL(n, 'joueur')} se qualifieront pour la phase finale.`,
-      local.organizer && n > 1 ? btn('Lancer la phase finale', launch, left ? '' : 'main') : null);
+      organizer() && n > 1 ? btn('Lancer la phase finale', launch, left ? '' : 'main') : null);
   }
   const { rounds, third } = state.ko;
   return [
-    h('div', { class: 'bar' }, h('h2', {}, 'Phase finale'), local.organizer && btn('Annuler la phase finale', async () => {
+    h('div', { class: 'bar' }, h('h2', {}, 'Phase finale'), organizer() && btn('Annuler la phase finale', async () => {
       if (await ask('Annuler la phase finale ?', 'Le tableau et ses scores seront effacés. Les poules restent intactes.', 'Annuler la phase finale')) { state.ko = null; commit(); }
     }, 'danger')),
     h('div', { class: 'bracket', tabindex: 0, role: 'group', 'aria-label': 'Tableau final' }, rounds.map((ms, r) => h('section', { class: 'col' }, h('h3', {}, E.roundName(state.ko, r)),
@@ -266,7 +307,7 @@ function viewAdmin() {
     const fresh = names.filter((x) => !known.has(x.toLowerCase()) && known.add(x.toLowerCase()));
     if (fresh.length < names.length) toast('Les noms déjà inscrits ont été ignorés.');
     if (!fresh.length) return;
-    fresh.forEach((name) => state.players.push({ id: E.uid(), name, team: '' }));
+    fresh.forEach((name) => state.players.push({ id: E.uid(), name, team: '', crest: pickCrest([...crests(state.players).values()]) }));
     f.names.value = ''; commit();
   };
   const field = (p, key, label) => h('input', { value: p[key], maxlength: 40, 'aria-label': `${label} de ${p.name}`, placeholder: label, 'data-k': `${p.id}-${key}`,
@@ -282,10 +323,13 @@ function viewAdmin() {
     h('section', { class: 'card stack' }, h('h2', {}, `Joueurs (${n})`),
       drawn ? h('p', { class: 'soft small' }, `Le tirage est fait. Tu peux renommer un joueur${hasScores() ? '' : ' ou le changer de poule'}. Pour en ajouter ou en retirer, annule le tirage plus bas.`)
         : h('form', { class: 'row', onsubmit: add }, h('textarea', { name: 'names', rows: 1, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } }, 'aria-label': 'Noms des joueurs', placeholder: 'Un nom, ou plusieurs séparés par des virgules', 'data-k': 'names', class: 'grow' }), h('button', { class: 'b main' }, 'Ajouter')),
+      n > 0 && h('p', { class: 'soft small' }, 'Clique sur un blason pour en obtenir un autre.'),
       n > 0 && h('p', { class: 'soft small' }, heads().length > maxHeads
         ? `${heads().length} têtes de poule choisies pour ${maxHeads} places : retires-en ${heads().length - maxHeads} avec l’étoile.`
         : `Têtes de poule : ${heads().length} sur ${maxHeads}, à choisir avec l’étoile. ${drawn ? 'Pour appliquer un changement, relance « Refaire le tirage ».' : `Le tirage en place ${s.heads} par poule.`}`),
-      h('ul', { class: 'players' }, state.players.map((p) => h('li', { class: drawn ? 'drawn' : '' }, field(p, 'name', 'Nom'), field(p, 'team', 'Équipe'),
+      h('ul', { class: 'players' }, state.players.map((p) => h('li', { class: drawn ? 'drawn' : '' }, h('button', { type: 'button', class: 'x', title: 'Changer le blason', 'aria-label': `Changer le blason de ${p.name}`, 'data-k': `${p.id}-crest`, onclick: () => {
+          p.crest = pickCrest([...badges].filter(([id]) => id !== p.id).map(([, c]) => c)); commit();
+        } }, badge(p.id, 32)), field(p, 'name', 'Nom'), field(p, 'team', 'Équipe'),
         h('button', { type: 'button', class: `x star ${p.head ? 'on' : ''}`, 'aria-pressed': String(!!p.head), 'aria-label': `Tête de poule : ${p.name}`, title: 'Tête de poule', 'data-k': `${p.id}-head`, onclick: () => {
           if (!p.head && heads().length >= maxHeads) { toast(`Les ${maxHeads} têtes de poule sont déjà choisies.`); return; }
           p.head = !p.head; commit();
@@ -327,7 +371,7 @@ function viewAdmin() {
       btn('Nouvelle compète', async () => {
         if (await ask('Repartir de zéro ?', 'Joueurs, poules et scores seront effacés. Télécharge une copie avant si tu veux les garder.', 'Tout effacer')) { state = E.newTournament(); commit(); }
       }, 'danger'))),
-    h('div', {}, btn('Quitter le mode organisateur', () => { local.organizer = false; render(); })),
+    h('div', { class: 'row' }, h('a', { href: '?demo=1' }, 'Voir une compète d’exemple'), btn('Quitter le mode organisateur', () => { local.organizer = false; render(); })),
   ];
 }
 
@@ -363,13 +407,14 @@ function render() {
   const drafts = [...document.querySelectorAll('#app [name]')].map((x) => [x.name, x.value]).filter(([, v]) => v);
   const all = E.allMatches(state), done = all.filter(E.isDone).length, champ = E.champion(state);
   document.title = state.name;
-  const tabs = [['poules', 'Poules'], ['programme', 'Programme'], ['finale', 'Phase finale'], ['organisation', 'Organisation']];
+  badges = crests(state.players);
+  hideTip();
   $('#app').replaceChildren(
     h('header', {}, h('div', { class: 'wrap' }, h('h1', {}, state.name),
       h('p', { class: 'meta' }, champ && h('span', { class: 'champ' }, `Vainqueur : ${pname(champ)}`), h('span', {}, PLURAL(state.players.length, 'joueur')),
-        all.length > 0 && h('span', {}, `${done} sur ${PLURAL(all.length, 'match')} joué${done > 1 ? 's' : ''}`), h('span', { id: 'sync' }, SYNC[sync])),
-      h('nav', { 'aria-label': 'Sections' }, tabs.map(([id, label]) => h('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => go(id) }, label))))),
-    h('main', { class: 'wrap' }, { poules: viewGroups, programme: viewProgramme, finale: viewFinal, organisation: viewAdmin }[tab]()));
+        all.length > 0 && h('span', {}, `${done} sur ${PLURAL(all.length, 'match')} joué${done > 1 ? 's' : ''}`), !DEMO && h('span', { id: 'sync' }, SYNC[sync])),
+      h('nav', { 'aria-label': 'Sections' }, TABS.map(([id, label]) => h('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => go(id) }, label))))),
+    h('main', { class: 'wrap' }, DEMO && h('p', { class: 'note' }, 'Compète d’exemple : joueurs et scores fictifs. ', h('a', { href: './' }, 'Ouvrir la vraie compète')), { poules: viewGroups, programme: viewProgramme, stats: viewStats, finale: viewFinal, organisation: viewAdmin }[tab]()));
   drafts.forEach(([name, v]) => { const x = document.querySelector(`#app [name="${name}"]`); if (x) x.value = v; });
   if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
   if (scroll) { const b = $('.bracket'); if (b) b.scrollLeft = scroll; }
@@ -379,4 +424,4 @@ render();
 pull();
 setInterval(() => { if (!document.hidden && !local.dirty) pull(); }, 90000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !local.dirty) pull(); });
-addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['poules', 'programme', 'finale', 'organisation'].includes(t)) { tab = t; render(); } });
+addEventListener('hashchange', () => { const t = location.hash.slice(1); if (isTab(t)) { tab = t; render(); } });
