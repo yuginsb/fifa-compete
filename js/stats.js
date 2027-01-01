@@ -1,5 +1,5 @@
 // Chiffres et séries pour les graphiques : fonctions pures.
-import { groupStandings, played, winnerSide } from './engine.js?v=5';
+import { groupStandings, played, winnerSide } from './engine.js?v=6';
 
 /** Rang de chaque joueur d'une poule après chaque journée commencée. */
 export function rankHistory(t, g) {
@@ -8,6 +8,25 @@ export function rankHistory(t, g) {
   const ranks = new Map(t.groups[g].map((id) => [id, []]));
   for (let r = 1; r <= last; r++) groupStandings({ ...t, matches: ms.filter((m) => m.round <= r) }, g).forEach((row, i) => ranks.get(row.id).push(i + 1));
   return { days: last, ranks };
+}
+
+/** Places gagnées (positif) ou perdues (négatif) depuis la journée précédente. Null avant la deuxième journée. */
+export function moves(t, g) {
+  const { days, ranks } = rankHistory(t, g);
+  return new Map([...ranks].map(([id, r]) => [id, days > 1 ? r.at(-2) - r.at(-1) : null]));
+}
+
+/** 'in' si la qualification est certaine, 'out' si elle est impossible, sinon null. Une égalité de points reste indécise. */
+export function fate(t, g) {
+  const ms = t.matches.filter((m) => m.g === g), rows = groupStandings(t, g), q = t.settings.qualifiers;
+  const left = (id) => ms.filter((m) => !played(m) && (m.a === id || m.b === id)).length;
+  const over = ms.length > 0 && ms.every(played);
+  return new Map(rows.map((r, i) => {
+    if (over) return [r.id, i < q ? 'in' : 'out'];
+    const others = rows.filter((o) => o !== r), best = r.pts + 3 * left(r.id);
+    if (others.filter((o) => o.pts + 3 * left(o.id) >= r.pts).length < q) return [r.id, 'in'];
+    return [r.id, others.filter((o) => o.pts > best).length >= q ? 'out' : null];
+  }));
 }
 
 /** Cinq derniers résultats de poule, du plus ancien au plus récent : V, N ou D. */

@@ -1,9 +1,9 @@
-import * as E from './engine.js?v=5';
-import { crest, crests, pickCrest } from './crest.js?v=5';
-import { rankHistory, form, totals } from './stats.js?v=5';
-import { rankChart, goalsChart, hideTip } from './charts.js?v=5';
-import { demoTournament } from './demo.js?v=5';
-import { local, fetchRemote, publish, tokenUrl } from './store.js?v=5';
+import * as E from './engine.js?v=6';
+import { crest, crests, pickCrest } from './crest.js?v=6';
+import { rankHistory, moves, fate, form, totals } from './stats.js?v=6';
+import { rankChart, goalsChart, hideTip } from './charts.js?v=6';
+import { demoTournament } from './demo.js?v=6';
+import { local, fetchRemote, publish, tokenUrl } from './store.js?v=6';
 
 const $ = (s) => document.querySelector(s);
 const PLURAL = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -37,7 +37,7 @@ const player = (id) => state.players.find((p) => p.id === id);
 const pname = (id, fallback = 'À déterminer') => player(id)?.name || fallback;
 const time = (slot) => E.slotTime(state.settings, slot)?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const badge = (id, size) => crest(badges.get(id) ?? 0, size);
-const who = (id, size = 26) => h('span', { class: 'who' }, player(id) && badge(id, size), h('span', {}, pname(id), player(id)?.team && h('span', { class: 'team' }, player(id).team)));
+const who = (id, size = 26, extra = null) => h('span', { class: 'who' }, player(id) && badge(id, size), h('span', {}, pname(id), player(id)?.team && h('span', { class: 'team' }, player(id).team), extra));
 
 function toast(text) {
   const t = $('#toast');
@@ -179,20 +179,30 @@ function viewGroups() {
     h('p', { class: 'soft' }, `Les ${q > 1 ? `${q} premiers` : 'premiers'} de chaque poule se qualifient. Égalité : différence de buts, buts marqués, puis confrontation directe.`),
     organizer() && state.ko && h('p', { class: 'note' }, 'La phase finale est lancée : les scores de poule sont verrouillés. Pour les corriger, annule d’abord la phase finale dans son onglet.'),
     h('div', { class: 'groups' }, state.groups.map((_, g) => {
-      const ms = state.matches.filter((m) => m.g === g);
+      const ms = state.matches.filter((m) => m.g === g), mv = moves(state, g), ft = fate(state, g);
       return h('section', { class: 'card' }, h('h2', {}, `Poule ${E.groupName(g)}`),
-        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, h('span', { 'aria-label': 'Rang' }, '')), h('th', { class: 'n' }, 'Joueur'),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, h('span', { 'aria-label': 'Rang' }, '')), h('th', {}, h('span', { 'aria-label': 'Évolution' }, '')), h('th', { class: 'n' }, 'Joueur'),
           [['J', 'Joués'], ['G', 'Gagnés'], ['N', 'Nuls'], ['P', 'Perdus'], ['Buts', 'Marqués et encaissés', 'wide'], ['Diff', 'Différence de buts'], ['Pts', 'Points'], ['Forme', 'Cinq derniers matchs', 'wide']].map(([a, t, c]) => h('th', { title: t, class: c }, a)))),
         h('tbody', {}, E.groupStandings(state, g).map((r, i) => h('tr', { class: i < q ? 'q' : '' },
-          h('td', { class: 'pos' }, String(i + 1)), h('td', { class: 'n' }, who(r.id, 30)),
+          h('td', { class: 'pos' }, String(i + 1)), h('td', { class: 'mv' }, arrow(mv.get(r.id))),
+          h('td', { class: 'n' }, who(r.id, 30, ft.get(r.id) && h('span', { class: `fate ${ft.get(r.id)}` }, ft.get(r.id) === 'in' ? 'Qualif. assurée' : 'Hors course'))),
           [r.j, r.g, r.n, r.p].map((v) => h('td', {}, String(v))), h('td', { class: 'wide' }, `${r.bp}:${r.bc}`), h('td', {}, r.diff > 0 ? `+${r.diff}` : String(r.diff)), h('td', { class: 'pts' }, String(r.pts)),
           h('td', { class: 'wide' }, h('span', { class: 'forme' }, form(state, r.id).map((x) => h('span', { class: `r${x}`, title: { V: 'Victoire', N: 'Nul', D: 'Défaite' }[x] }, x)))))))),
+        h('p', { class: 'key small soft' }, h('span', {}, h('i'), `Place${q > 1 ? 's' : ''} qualificative${q > 1 ? 's' : ''}`),
+          [...mv.values()].some((x) => x != null) && h('span', {}, '▲▼ depuis la journée précédente')),
         h('h3', { class: 'sub' }, 'Évolution du classement'), rankCard(g),
         h('details', { class: 'list', open: openGroups.get(g) ?? organizer(), ontoggle: (e) => openGroups.set(g, e.target.open) },
           h('summary', {}, `Matchs (${ms.filter(E.played).length} sur ${ms.length} joués)`),
           [...new Set(ms.map((m) => m.round))].sort((a, b) => a - b).map((r) => [h('h4', {}, `Journée ${r}`), ms.filter((m) => m.round === r).map((m) => matchRow({ m, ko: false }, 'poule'))])));
     })),
   ];
+}
+
+function arrow(n) {
+  if (n == null) return null;
+  const s = Math.abs(n) > 1 ? 's' : '';
+  return n ? h('span', { class: n > 0 ? 'up' : 'down', role: 'img', 'aria-label': `${Math.abs(n)} place${s} ${n > 0 ? 'gagnée' : 'perdue'}${s}` }, `${n > 0 ? '▲' : '▼'}${Math.abs(n)}`)
+    : h('span', { class: 'soft', role: 'img', 'aria-label': 'Place inchangée' }, '=');
 }
 
 const chartPlayers = () => new Map(state.players.map((p) => [p.id, { name: p.name, crest: badges.get(p.id) }]));

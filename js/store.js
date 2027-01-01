@@ -1,7 +1,7 @@
 // Stockage : lecture publique et écriture par l'organisateur dans la branche « data » du dépôt.
 // Pour passer à une autre base de données, seul ce fichier est à remplacer.
-import { CONFIG as C } from './config.js?v=5';
-import { isTournament } from './engine.js?v=5';
+import { CONFIG as C } from './config.js?v=6';
+import { isTournament } from './engine.js?v=6';
 
 const API = `https://api.github.com/repos/${C.owner}/${C.repo}/contents/${C.path}`;
 const RAW = `https://raw.githubusercontent.com/${C.owner}/${C.repo}/${C.branch}/${C.path}`;

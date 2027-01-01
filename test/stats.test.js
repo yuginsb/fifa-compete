@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../js/engine.js?v=5';
-import { rankHistory, form, totals } from '../js/stats.js?v=5';
-import { crests, pickCrest, CREST_MAX } from '../js/crest.js?v=5';
-import { demoTournament } from '../js/demo.js?v=5';
+import * as E from '../js/engine.js?v=6';
+import { rankHistory, moves, fate, form, totals } from '../js/stats.js?v=6';
+import { crests, pickCrest, CREST_MAX } from '../js/crest.js?v=6';
+import { demoTournament } from '../js/demo.js?v=6';
 
 test('historique des rangs cohérent avec le classement', () => {
   const t = demoTournament();
@@ -30,4 +30,23 @@ test('blasons : stables, et couleurs différentes jusqu’à 12 joueurs', () => 
   assert.equal(new Set([...a.values()].map((n) => n % 12)).size, 12);
   assert.ok([...crests(Array.from({ length: 40 }, (_, i) => ({ id: `y${i}` }))).values()].every((n) => n >= 0 && n < CREST_MAX));
   assert.ok(Number.isInteger(pickCrest([])));
+});
+
+test('places gagnées et perdues : la somme est nulle, rien avant la deuxième journée', () => {
+  const t = demoTournament();
+  assert.equal([...moves(t, 0).values()].reduce((a, b) => a + b, 0), 0);
+  const one = { ...t, matches: t.matches.map((m) => (m.round > 1 ? { ...m, sa: null, sb: null } : m)) };
+  assert.ok([...moves(one, 0).values()].every((x) => x === null));
+});
+
+test('qualifié ou éliminé : jamais démenti par la suite des matchs', () => {
+  for (let k = 0; k < 300; k++) {
+    const t = demoTournament(); 
+    t.matches.forEach((m) => { const on = Math.random() < 0.75; m.sa = on ? Math.floor(Math.random() * 4) : null; m.sb = on ? Math.floor(Math.random() * 4) : null; });
+    const before = fate(t, 0);
+    t.matches.forEach((m) => { if (m.sa == null) { m.sa = Math.floor(Math.random() * 6); m.sb = Math.floor(Math.random() * 6); } });
+    const end = fate(t, 0);
+    assert.equal([...end.values()].filter((x) => x === 'in').length, t.settings.qualifiers);
+    before.forEach((v, id) => { if (v) assert.equal(end.get(id), v); });
+  }
 });

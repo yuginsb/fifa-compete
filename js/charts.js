@@ -1,5 +1,5 @@
 // Graphiques en SVG et HTML, redessinés à la largeur disponible.
-import { svg, crest } from './crest.js?v=5';
+import { svg, crest } from './crest.js?v=6';
 
 const painters = new WeakMap();
 const watcher = new ResizeObserver((list) => list.forEach(({ target }) => {

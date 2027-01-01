@@ -1,6 +1,6 @@
 // Compète d'exemple, affichée avec ?demo=1. Rien n'est enregistré ni publié.
-import * as E from './engine.js?v=5';
-import { pickCrest } from './crest.js?v=5';
+import * as E from './engine.js?v=6';
+import { pickCrest } from './crest.js?v=6';
 
 export function demoTournament() {
   let s = 20270109;
