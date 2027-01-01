@@ -2,7 +2,7 @@
 
 export const newTournament = () => ({
   version: 1, updatedAt: 0, name: 'Compète FIFA',
-  settings: { groups: 2, qualifiers: 2, twoLegs: false, third: true, consoles: 1, start: '', duration: 15 },
+  settings: { groups: 2, heads: 2, qualifiers: 2, twoLegs: false, third: true, consoles: 1, start: '', duration: 15 },
   players: [], groups: [], matches: [], ko: null,
 });
 
@@ -19,10 +19,11 @@ export function shuffle(list, rnd = Math.random) {
   return a;
 }
 
-/** Répartit les joueurs au hasard en n poules de tailles égales à un joueur près. */
-export function drawGroups(ids, n, rnd) {
+/** Répartit au hasard en n poules de tailles égales à un joueur près, têtes de poule d'abord, réparties à égalité. */
+export function drawGroups(ids, n, heads = [], rnd) {
   const groups = Array.from({ length: n }, () => []);
-  shuffle(ids, rnd).forEach((id, i) => groups[i % n].push(id));
+  const top = ids.filter((id) => heads.includes(id)), rest = ids.filter((id) => !heads.includes(id));
+  [...shuffle(top, rnd), ...shuffle(rest, rnd)].forEach((id, i) => groups[i % n].push(id));
   return groups;
 }
 

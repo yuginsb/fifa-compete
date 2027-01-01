@@ -81,3 +81,13 @@ test('corriger un score efface la suite du tableau', () => {
   assert.equal(t.ko.rounds[1][0].sa, null);
   assert.equal(E.champion(t), null);
 });
+
+test('têtes de poule réparties à égalité, tailles toujours équilibrées', () => {
+  for (const [n, g, k] of [[8, 2, 2], [13, 4, 4], [9, 3, 2], [10, 2, 4], [16, 4, 8], [7, 3, 6], [6, 3, 0]]) for (let i = 0; i < 50; i++) {
+    const heads = ids(n).slice(n - k), groups = E.drawGroups(ids(n), g, heads);
+    const per = groups.map((x) => x.filter((id) => heads.includes(id)).length), sizes = groups.map((x) => x.length);
+    assert.ok(Math.max(...per) - Math.min(...per) <= 1);
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
+    assert.deepEqual(groups.flat().sort(), ids(n).sort());
+  }
+});
