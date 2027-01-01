@@ -63,9 +63,6 @@ label.c input{width:20px;min-height:20px;height:20px}
 .slot time{font:700 1.5rem var(--cond)}
 .tag{background:var(--wash);color:var(--green);font-weight:600;font-size:.85rem;padding:3px 10px;border-radius:5px}
 .slots{display:grid;gap:14px}
-.bracket{display:flex;gap:18px;overflow-x:auto;padding-bottom:10px}
-.col{flex:1 0 250px;display:flex;flex-direction:column}
-.col .ms{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:12px;margin-top:10px}
 .ko{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px}
 .ko.final{border:2px solid var(--gold)}
 .ko .l{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px}
@@ -90,7 +87,6 @@ ol{margin:0;padding-left:20px}
 textarea{resize:vertical}
 main.wrap{padding:22px 16px 64px}
 td.pos{padding-left:10px;text-align:left}
-.stack>.ko{max-width:520px;width:100%}
 @media(max-width:480px){nav{gap:0;justify-content:space-between}nav button{font-size:1.05rem;padding:10px 3px}}
 button.star{font-size:1.5rem;line-height:1}button.star.on{color:var(--green)}
 @media(max-width:480px){.players li.drawn{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px}.players li.drawn select{grid-column:1/-1}.players li.drawn{padding-bottom:8px;border-bottom:1px solid var(--line)}}
@@ -136,3 +132,13 @@ td.mv{white-space:nowrap;font-size:.8rem;font-weight:600;min-width:28px;padding-
 tr.q td{background:var(--wash)}
 .fate{display:block;font-size:.78rem;font-weight:600;line-height:1.2}.fate.in{color:var(--green)}.fate.out{color:var(--soft)}
 .key{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px}.key span{display:flex;align-items:center;gap:6px}.key i{width:4px;height:14px;background:var(--green)}
+.kos{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+/* tableau final : bleu nuit dans les deux thèmes */
+.night{background:radial-gradient(ellipse at 50% 45%,#1b2686,#0a0f45 62%,#070a30);border-radius:16px;padding:14px 10px;color:#fff}
+.night .chart{overflow-x:auto;min-height:260px}
+.night .bl path{fill:none;stroke:#dfe4ff;stroke-width:2}.night .bl.won path{stroke:#ffd447;stroke-width:3}
+.night rect{fill:#0d1454;stroke:#fff;stroke-width:2.5}.night .champ rect{stroke:#ffd447;stroke-width:4;fill:none}
+.night .out .crest{opacity:.35}.night .out rect{stroke:#8f99d6}.night .cup{fill:#ffd447;opacity:.9}
+.night text.bt{font:700 30px var(--cond);fill:#fff}.night text.bs{fill:#c3cbf7;font-size:14px}
+.night text.bn{fill:#fff;font-weight:600;font-size:13px}.night .out text.bn{fill:#a5aee0;font-weight:400}.night .champ text.bn{fill:#ffd447;font-size:16px}
+.night circle.ql{fill:#c3cbf7}.night circle.qw{fill:#ffd447}.night text.bq{font-family:var(--cond);font-weight:700;fill:#0a0f45}

@@ -39,6 +39,7 @@ const EMBLEMS = [
   'M10 12h20v6a10 10 0 0 1-8 9.800V31h4v4H14v-4h4v-3.200A10 10 0 0 1 10 18z', // coupe
   'M8 18q6-7 12 0t12 0v6q-6 7-12 0t-12 0zM8 29q6-7 12 0t12 0v4q-6 7-12 0t-12 0z', // vagues
 ];
+export const TROPHY = EMBLEMS[10];
 const N = COLORS.length;
 export const CREST_MAX = N * EMBLEMS.length * PATTERNS.length * SHAPES.length;
 

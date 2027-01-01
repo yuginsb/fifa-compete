@@ -1,5 +1,5 @@
 // Graphiques en SVG et HTML, redessinés à la largeur disponible.
-import { svg, crest } from './crest.js?v=6';
+import { svg, crest, TROPHY } from './crest.js?v=7';
 
 const painters = new WeakMap();
 const watcher = new ResizeObserver((list) => list.forEach(({ target }) => {
@@ -95,6 +95,70 @@ function fitNames(el) {
     const full = t.textContent; let n = full.length;
     while (n > 1 && t.getComputedTextLength() > Number(t.dataset.max)) t.textContent = `${full.slice(0, --n).trimEnd()}…`;
   });
+}
+
+/**
+ * Tableau final en miroir : les deux moitiés avancent vers la finale, au centre.
+ * ko null : cases vides pour le nombre de tours donné. info(m, r) renvoie [titre, lignes] pour l'infobulle.
+ */
+export function mirrorBracket({ ko, depth, players, title, sub, label, info, winnerSide }) {
+  const R = ko ? ko.rounds.length : depth, cols = 2 * R + 1;
+  return responsive((avail) => {
+    const pitch = Math.min(124, Math.max(46, avail / cols)), w = Math.max(avail, pitch * cols);
+    const box = Math.min(60, pitch * 0.76), cup = Math.min(box * 1.45, pitch * 1.06), leaves = 2 ** (R - 1);
+    const top = 86, area = Math.max(leaves * (box + 34), cup + 90), H = top + area + 14;
+    const off = (w - pitch * cols) / 2, cx = w / 2, cy = top + area / 2;
+    const X = (r, right) => (right ? w - off - pitch * (r + 0.5) : off + pitch * (r + 0.5));
+    const Y = (r, k) => top + (area / 2 ** (R - 1 - r)) * (k + 0.5);
+    const root = svg('svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, role: 'img', 'aria-label': label });
+    const lines = svg('g', { class: 'bl' }), won = svg('g', { class: 'bl won' }), boxes = svg('g');
+    const head = text(cx, 34, title, 'bt', 'middle'); head.dataset.max = avail - 24;
+    root.append(head, text(cx, 58, sub, 'bs', 'middle'), lines, won, boxes);
+    const place = (x, y, size, id, cls, score, win, tipData, dir = 1) => {
+      const g = svg('g', { class: `bx ${cls}` });
+      g.append(svg('rect', { x: x - size / 2, y: y - size / 2, width: size, height: size, rx: 3 }));
+      const p = id && players.get(id);
+      if (p) {
+        const c = crest(p.crest, size * 0.76);
+        c.setAttribute('x', x - (size * 0.76 * 0.87) / 2); c.setAttribute('y', y - size * 0.38);
+        const t = text(x, y + size / 2 + 15, p.name, 'bn', 'middle'); t.dataset.max = cls === 'champ' ? pitch * 1.6 : pitch - 5;
+        g.append(c, t);
+      }
+      if (score != null) {
+        const q = Math.max(8, size * 0.19), bx = x + (dir * size) / 2, by = y - size / 2;
+        const s = text(bx, by + q * 0.5, score, 'bq', 'middle'); s.style.fontSize = `${q * 1.45}px`;
+        g.append(svg('circle', { cx: bx, cy: by, r: q, class: win ? 'qw' : 'ql' }), s);
+      }
+      if (tipData) {
+        g.addEventListener('pointermove', (e) => showTip(e.clientX, e.clientY, ...tipData));
+        g.addEventListener('pointerleave', hideTip);
+      }
+      boxes.append(g);
+    };
+    for (let r = 0; r < R; r++) {
+      const count = 2 ** (R - 1 - r), last = r === R - 1;
+      for (let i = 0; i < count; i++) {
+        const m = ko?.rounds[r][i], w1 = m && winnerSide(m);
+        if (m?.bye) continue;
+        ['a', 'b'].forEach((s, j) => {
+          const right = last ? j === 1 : i >= count / 2;
+          const k = last ? 0 : 2 * (right ? i - count / 2 : i) + j;
+          const x = X(r, right), y = Y(r, k), dir = right ? -1 : 1;
+          const nx = last ? cx : X(r + 1, right), ny = last ? cy : Y(r + 1, k >> 1), half = (last ? cup : box) / 2;
+          const mid = (x + nx) / 2;
+          (w1 === s ? won : lines).append(svg('path', { d: `M${x + (dir * box) / 2} ${y}H${last ? nx - dir * half : mid}${last ? '' : `V${ny}H${nx - dir * half}`}` }));
+          place(x, y, box, m?.[s], w1 && w1 !== s ? 'out' : '', m?.[`s${s}`], w1 === s, m && m.a && m.b && info(m, r), dir);
+        });
+      }
+    }
+    const final = ko?.rounds[R - 1][0], side = final && winnerSide(final), champ = side && final[side];
+    if (!champ) {
+      const k = (cup * 0.62) / 46;
+      boxes.append(svg('path', { d: TROPHY, class: 'cup', transform: `translate(${cx - 20 * k} ${cy - 23 * k}) scale(${k})` }));
+    }
+    place(cx, cy, cup, champ, 'champ');
+    return root;
+  }, fitNames);
 }
 
 /** Buts encaissés à gauche, marqués à droite, sur la même échelle. */

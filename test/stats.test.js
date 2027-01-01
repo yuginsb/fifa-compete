@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as E from '../js/engine.js?v=6';
-import { rankHistory, moves, fate, form, totals } from '../js/stats.js?v=6';
-import { crests, pickCrest, CREST_MAX } from '../js/crest.js?v=6';
-import { demoTournament } from '../js/demo.js?v=6';
+import * as E from '../js/engine.js?v=7';
+import { rankHistory, moves, fate, form, totals } from '../js/stats.js?v=7';
+import { crests, pickCrest, CREST_MAX } from '../js/crest.js?v=7';
+import { demoTournament } from '../js/demo.js?v=7';
 
 test('historique des rangs cohérent avec le classement', () => {
   const t = demoTournament();
@@ -49,4 +49,12 @@ test('qualifié ou éliminé : jamais démenti par la suite des matchs', () => {
     assert.equal([...end.values()].filter((x) => x === 'in').length, t.settings.qualifiers);
     before.forEach((v, id) => { if (v) assert.equal(end.get(id), v); });
   }
+});
+
+test('exemple de phase finale : huit qualifiés, quarts joués, pas encore de vainqueur', () => {
+  const t = demoTournament(2);
+  assert.equal(t.ko.rounds[0].length, 4);
+  assert.ok(t.ko.rounds[0].every((m) => E.winner(m)));
+  assert.ok(t.ko.rounds[2][0].a && !t.ko.rounds[2][0].b);
+  assert.equal(E.champion(t), null);
 });

@@ -1,5 +1,5 @@
 // Chiffres et séries pour les graphiques : fonctions pures.
-import { groupStandings, played, winnerSide } from './engine.js?v=6';
+import { groupStandings, played, winnerSide } from './engine.js?v=7';
 
 /** Rang de chaque joueur d'une poule après chaque journée commencée. */
 export function rankHistory(t, g) {
