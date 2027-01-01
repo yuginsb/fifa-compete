@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "updatedAt": 0,
+ "name": "Compète FIFA",
+ "settings": {
+  "groups": 2,
+  "qualifiers": 2,
+  "twoLegs": false,
+  "third": true,
+  "consoles": 1,
+  "start": "",
+  "duration": 15
+ },
+ "players": [],
+ "groups": [],
+ "matches": [],
+ "ko": null
+}
