@@ -1,9 +1,9 @@
-import * as E from './engine.js?v=7';
-import { crest, crests, pickCrest } from './crest.js?v=7';
-import { rankHistory, moves, fate, form, totals } from './stats.js?v=7';
-import { rankChart, mirrorBracket, goalsChart, hideTip } from './charts.js?v=7';
-import { demoTournament } from './demo.js?v=7';
-import { local, fetchRemote, publish, tokenUrl } from './store.js?v=7';
+import * as E from './engine.js?v=8';
+import { crest, crests, pickCrest } from './crest.js?v=8';
+import { rankHistory, moves, fate, form, totals } from './stats.js?v=8';
+import { rankChart, mirrorBracket, goalsChart, hideTip } from './charts.js?v=8';
+import { demoTournament } from './demo.js?v=8';
+import { local, fetchRemote, publish, tokenUrl } from './store.js?v=8';
 
 const $ = (s) => document.querySelector(s);
 const PLURAL = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;

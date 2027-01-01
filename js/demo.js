@@ -1,6 +1,6 @@
 // Compète d'exemple, affichée avec ?demo=1. Rien n'est enregistré ni publié.
-import * as E from './engine.js?v=7';
-import { pickCrest } from './crest.js?v=7';
+import * as E from './engine.js?v=8';
+import { pickCrest } from './crest.js?v=8';
 
 /** Étape 1 : poules en cours. Étape 2 : phase finale en cours. */
 export function demoTournament(stage = 1) {

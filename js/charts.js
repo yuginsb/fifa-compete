@@ -1,5 +1,5 @@
 // Graphiques en SVG et HTML, redessinés à la largeur disponible.
-import { svg, crest, TROPHY } from './crest.js?v=7';
+import { svg, crest, TROPHY } from './crest.js?v=8';
 
 const painters = new WeakMap();
 const watcher = new ResizeObserver((list) => list.forEach(({ target }) => {
@@ -121,7 +121,7 @@ export function mirrorBracket({ ko, depth, players, title, sub, label, info, win
       if (p) {
         const c = crest(p.crest, size * 0.76);
         c.setAttribute('x', x - (size * 0.76 * 0.87) / 2); c.setAttribute('y', y - size * 0.38);
-        const t = text(x, y + size / 2 + 15, p.name, 'bn', 'middle'); t.dataset.max = cls === 'champ' ? pitch * 1.6 : pitch - 5;
+        const t = text(x, cls === 'champ' ? y - size / 2 - 12 : y + size / 2 + 15, p.name, 'bn', 'middle'); t.dataset.max = cls === 'champ' ? pitch * 1.6 : pitch - 5;
         g.append(c, t);
       }
       if (score != null) {
