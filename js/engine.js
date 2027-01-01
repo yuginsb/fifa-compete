@@ -107,6 +107,12 @@ export function standings(ids, matches) {
   return out;
 }
 
+/** Classement d'une poule du tournoi. À égalité parfaite (donc avant le premier match), les têtes de poule passent devant. */
+export function groupStandings(t, g) {
+  const head = (id) => (t.players.find((p) => p.id === id)?.head ? 0 : 1);
+  return standings([...t.groups[g]].sort((a, b) => head(a) - head(b)), t.matches.filter((m) => m.g === g));
+}
+
 export function seedOrder(size) {
   let o = [1];
   while (o.length < size) o = o.flatMap((s) => [s, o.length * 2 + 1 - s]);
@@ -118,7 +124,7 @@ export const qualifierCount = (t) => t.groups.reduce((n, g) => n + Math.min(g.le
 /** Construit le tableau final à partir des classements. Les mieux classés sont exemptés si besoin. */
 export function buildKnockout(t) {
   const q = [];
-  t.groups.forEach((ids, g) => standings(ids, t.matches.filter((m) => m.g === g))
+  t.groups.forEach((_, g) => groupStandings(t, g)
     .slice(0, t.settings.qualifiers).forEach((r, rank) => q.push({ ...r, g, rank })));
   const avg = (r, k) => (r.j ? r[k] / r.j : 0);
   q.sort((x, y) => x.rank - y.rank || avg(y, 'pts') - avg(x, 'pts') || avg(y, 'diff') - avg(x, 'diff') || avg(y, 'bp') - avg(x, 'bp'));

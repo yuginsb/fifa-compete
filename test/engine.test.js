@@ -91,3 +91,15 @@ test('têtes de poule réparties à égalité, tailles toujours équilibrées', 
     assert.deepEqual(groups.flat().sort(), ids(n).sort());
   }
 });
+
+test('têtes de poule en haut avant les matchs, puis les résultats priment', () => {
+  const t = make(8, 2);
+  const heads = t.groups.flatMap((g) => g.slice(-2)); // volontairement en fin de poule
+  t.players.forEach((p) => { p.head = heads.includes(p.id); });
+  const top = (g) => E.groupStandings(t, g).slice(0, 2).map((r) => r.id);
+  [0, 1].forEach((g) => assert.ok(top(g).every((id) => heads.includes(id))));
+  t.matches.forEach((m) => { const a = heads.includes(m.a), b = heads.includes(m.b); m.sa = a && !b ? 0 : 1; m.sb = b && !a ? 0 : 1; });
+  [0, 1].forEach((g) => assert.ok(top(g).every((id) => !heads.includes(id))));
+  const q = E.buildKnockout(t).rounds[0].flatMap((m) => [m.a, m.b]);
+  assert.deepEqual(q.sort(), [...top(0), ...top(1)].sort());
+});

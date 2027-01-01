@@ -1,5 +1,5 @@
-import * as E from './engine.js?v=3';
-import { local, fetchRemote, publish, tokenUrl } from './store.js?v=3';
+import * as E from './engine.js?v=4';
+import { local, fetchRemote, publish, tokenUrl } from './store.js?v=4';
 
 const $ = (s) => document.querySelector(s);
 const PLURAL = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -26,7 +26,7 @@ const btn = (label, onclick, cls = '', props = {}) => h('button', { type: 'butto
 const player = (id) => state.players.find((p) => p.id === id);
 const pname = (id, fallback = 'À déterminer') => player(id)?.name || fallback;
 const time = (slot) => E.slotTime(state.settings, slot)?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-const who = (id, head) => h('span', {}, pname(id), head && player(id)?.head && h('span', { class: 'tag head' }, 'Tête de poule'), player(id)?.team && h('span', { class: 'team' }, player(id).team));
+const who = (id) => h('span', {}, pname(id), player(id)?.team && h('span', { class: 'team' }, player(id).team));
 
 function toast(text) {
   const t = $('#toast');
@@ -50,7 +50,7 @@ function commit() {
   local.state = state; local.dirty = true;
   if (!local.token) sync = 'local';
   else if (sync !== 'conflict') { sync = 'saving'; clearTimeout(timer); timer = setTimeout(push, 1200); }
-  setTimeout(render, 0); // laisse le focus passer au champ suivant
+  setTimeout(redraw, 0); // laisse le focus passer au champ suivant
 }
 
 async function push() {
@@ -66,10 +66,30 @@ async function push() {
       try { conflict = await fetchRemote(); sync = 'conflict'; } catch { sync = 'error'; }
     } else sync = e.code === 'token' ? 'token' : 'error';
   }
-  busy = false; render();
+  busy = false; refresh();
 }
 
-const typing = () => !!document.activeElement?.matches('input,select,textarea') || !!$('dialog');
+// Vrai tant qu'un champ contient une frappe pas encore validée, ou qu'une question est affichée.
+let editing = false;
+addEventListener('input', () => { editing = true; }, true);
+for (const type of ['change', 'focusout']) addEventListener(type, () => { editing = false; }, true);
+const typing = () => editing || !!$('dialog');
+
+// Redessiner remplace les éléments de la page : on attend la fin d'un clic en cours pour ne pas le perdre.
+let pressed = false, waiting = false, stale = false;
+function redraw() { if (pressed) waiting = true; else render(); }
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => {
+  pressed = false;
+  if (waiting) { waiting = false; setTimeout(redraw, 0); }
+}, true);
+// Mise à jour venue du réseau : pendant une saisie, seul l'état de publication change.
+function refresh() {
+  if (!typing()) { redraw(); return; }
+  stale = true;
+  const el = $('#sync'); if (el) el.textContent = SYNC[sync];
+}
+addEventListener('focusout', () => { if (stale) setTimeout(redraw, 0); });
 
 async function pull() {
   if (busy) return;
@@ -91,7 +111,7 @@ async function pull() {
     }
   } catch (e) { sync = e.code === 'token' ? 'token' : local.token && local.dirty ? 'error' : 'offline'; }
   busy = false;
-  if (!typing()) render();
+  refresh();
 }
 
 const SYNC = {
@@ -146,13 +166,13 @@ function viewGroups() {
   return [
     h('p', { class: 'soft' }, `Les ${q > 1 ? `${q} premiers` : 'premiers'} de chaque poule se qualifient. Égalité : différence de buts, buts marqués, puis confrontation directe.`),
     local.organizer && state.ko && h('p', { class: 'note' }, 'La phase finale est lancée : les scores de poule sont verrouillés. Pour les corriger, annule d’abord la phase finale dans son onglet.'),
-    h('div', { class: 'groups' }, state.groups.map((ids, g) => {
+    h('div', { class: 'groups' }, state.groups.map((_, g) => {
       const ms = state.matches.filter((m) => m.g === g);
       return h('section', { class: 'card' }, h('h2', {}, `Poule ${E.groupName(g)}`),
         h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, h('span', { 'aria-label': 'Rang' }, '')), h('th', { class: 'n' }, 'Joueur'),
           [['J', 'Joués'], ['G', 'Gagnés'], ['N', 'Nuls'], ['P', 'Perdus'], ['Diff', 'Différence de buts'], ['Pts', 'Points']].map(([a, t]) => h('th', { title: t }, a)))),
-        h('tbody', {}, E.standings(ids, ms).map((r, i) => h('tr', { class: i < q ? 'q' : '' },
-          h('td', { class: 'pos' }, String(i + 1)), h('td', { class: 'n' }, who(r.id, true)),
+        h('tbody', {}, E.groupStandings(state, g).map((r, i) => h('tr', { class: i < q ? 'q' : '' },
+          h('td', { class: 'pos' }, String(i + 1)), h('td', { class: 'n' }, who(r.id)),
           [r.j, r.g, r.n, r.p, r.diff > 0 ? `+${r.diff}` : r.diff].map((v) => h('td', {}, String(v))), h('td', { class: 'pts' }, String(r.pts)))))),
         ms.map((m) => matchRow({ m, ko: false }, 'poule')));
     })),
@@ -338,16 +358,19 @@ function syncCard() {
 function go(t) { tab = t; history.replaceState(null, '', `#${t}`); render(); scrollTo(0, 0); }
 
 function render() {
+  stale = false;
   const k = document.activeElement?.dataset?.k, scroll = $('.bracket')?.scrollLeft;
+  const drafts = [...document.querySelectorAll('#app [name]')].map((x) => [x.name, x.value]).filter(([, v]) => v);
   const all = E.allMatches(state), done = all.filter(E.isDone).length, champ = E.champion(state);
   document.title = state.name;
   const tabs = [['poules', 'Poules'], ['programme', 'Programme'], ['finale', 'Phase finale'], ['organisation', 'Organisation']];
   $('#app').replaceChildren(
     h('header', {}, h('div', { class: 'wrap' }, h('h1', {}, state.name),
       h('p', { class: 'meta' }, champ && h('span', { class: 'champ' }, `Vainqueur : ${pname(champ)}`), h('span', {}, PLURAL(state.players.length, 'joueur')),
-        all.length > 0 && h('span', {}, `${done} sur ${PLURAL(all.length, 'match')} joué${done > 1 ? 's' : ''}`), h('span', {}, SYNC[sync])),
+        all.length > 0 && h('span', {}, `${done} sur ${PLURAL(all.length, 'match')} joué${done > 1 ? 's' : ''}`), h('span', { id: 'sync' }, SYNC[sync])),
       h('nav', { 'aria-label': 'Sections' }, tabs.map(([id, label]) => h('button', { type: 'button', 'aria-current': tab === id ? 'page' : null, onclick: () => go(id) }, label))))),
     h('main', { class: 'wrap' }, { poules: viewGroups, programme: viewProgramme, finale: viewFinal, organisation: viewAdmin }[tab]()));
+  drafts.forEach(([name, v]) => { const x = document.querySelector(`#app [name="${name}"]`); if (x) x.value = v; });
   if (k) document.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus();
   if (scroll) { const b = $('.bracket'); if (b) b.scrollLeft = scroll; }
 }

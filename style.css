@@ -93,5 +93,4 @@ td.pos{padding-left:10px;text-align:left}
 .stack>.ko{max-width:520px;width:100%}
 @media(max-width:480px){nav{gap:0;justify-content:space-between}nav button{font-size:1.05rem;padding:10px 6px}}
 button.star{font-size:1.5rem;line-height:1}button.star.on{color:var(--green)}
-.tag.head{display:inline-block;margin-left:8px;font-size:.75rem;padding:1px 7px}
 @media(max-width:480px){.players li.drawn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.players li.drawn select{grid-column:1/-1}.players li.drawn{padding-bottom:8px;border-bottom:1px solid var(--line)}}
