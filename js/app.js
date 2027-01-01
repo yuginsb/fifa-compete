@@ -1,5 +1,5 @@
-import * as E from './engine.js';
-import { local, fetchRemote, publish, tokenUrl } from './store.js';
+import * as E from './engine.js?v=3';
+import { local, fetchRemote, publish, tokenUrl } from './store.js?v=3';
 
 const $ = (s) => document.querySelector(s);
 const PLURAL = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
@@ -260,13 +260,13 @@ function viewAdmin() {
   return [
     syncCard(),
     h('section', { class: 'card stack' }, h('h2', {}, `Joueurs (${n})`),
-      drawn ? h('p', { class: 'soft small' }, `Le tirage est fait. Tu peux renommer un joueur${hasScores() ? '' : ' ou le changer de poule'}. Pour en ajouter ou en retirer, annule le tirage plus bas, comme pour changer les têtes de poule.`)
+      drawn ? h('p', { class: 'soft small' }, `Le tirage est fait. Tu peux renommer un joueur${hasScores() ? '' : ' ou le changer de poule'}. Pour en ajouter ou en retirer, annule le tirage plus bas.`)
         : h('form', { class: 'row', onsubmit: add }, h('textarea', { name: 'names', rows: 1, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } }, 'aria-label': 'Noms des joueurs', placeholder: 'Un nom, ou plusieurs séparés par des virgules', 'data-k': 'names', class: 'grow' }), h('button', { class: 'b main' }, 'Ajouter')),
-      !drawn && n > 0 && h('p', { class: 'soft small' }, heads().length > maxHeads
+      n > 0 && h('p', { class: 'soft small' }, heads().length > maxHeads
         ? `${heads().length} têtes de poule choisies pour ${maxHeads} places : retires-en ${heads().length - maxHeads} avec l’étoile.`
-        : `Têtes de poule : ${heads().length} sur ${maxHeads}, à choisir avec l’étoile. Le tirage en place ${s.heads} par poule.`),
+        : `Têtes de poule : ${heads().length} sur ${maxHeads}, à choisir avec l’étoile. ${drawn ? 'Pour appliquer un changement, relance « Refaire le tirage ».' : `Le tirage en place ${s.heads} par poule.`}`),
       h('ul', { class: 'players' }, state.players.map((p) => h('li', { class: drawn ? 'drawn' : '' }, field(p, 'name', 'Nom'), field(p, 'team', 'Équipe'),
-        !drawn && h('button', { type: 'button', class: `x star ${p.head ? 'on' : ''}`, 'aria-pressed': String(!!p.head), 'aria-label': `Tête de poule : ${p.name}`, title: 'Tête de poule', 'data-k': `${p.id}-head`, onclick: () => {
+        h('button', { type: 'button', class: `x star ${p.head ? 'on' : ''}`, 'aria-pressed': String(!!p.head), 'aria-label': `Tête de poule : ${p.name}`, title: 'Tête de poule', 'data-k': `${p.id}-head`, onclick: () => {
           if (!p.head && heads().length >= maxHeads) { toast(`Les ${maxHeads} têtes de poule sont déjà choisies.`); return; }
           p.head = !p.head; commit();
         } }, p.head ? '★' : '☆'),
@@ -275,7 +275,7 @@ function viewAdmin() {
       h('div', { class: 'form' },
         h('label', { class: 'f' }, 'Nom de la compète', h('input', { value: state.name, maxlength: 60, 'data-k': 'tname', onchange: (e) => { state.name = e.target.value.trim() || 'Compète FIFA'; commit(); } })),
         !drawn && num('Nombre de poules', 'groups', 1, maxG, n ? `${PLURAL(n, 'joueur')}, ${maxG} poule${maxG > 1 ? 's' : ''} au maximum` : null),
-        !drawn && num('Têtes de poule par poule', 'heads', 0, 4),
+        num('Têtes de poule par poule', 'heads', 0, 4),
         num('Qualifiés par poule', 'qualifiers', 1, 8, state.ko ? 'Sans effet sur la phase finale déjà lancée' : null),
         num('Consoles disponibles', 'consoles', 1, 12),
         num('Minutes par match', 'duration', 5, 120, 'Pause comprise'),
@@ -283,7 +283,7 @@ function viewAdmin() {
       !drawn && h('label', { class: 'c' }, h('input', { type: 'checkbox', checked: s.twoLegs, onchange: (e) => { s.twoLegs = e.target.checked; commit(); } }), 'Matchs aller-retour en poule'),
       !state.ko && h('label', { class: 'c' }, h('input', { type: 'checkbox', checked: s.third, onchange: (e) => { s.third = e.target.checked; commit(); } }), 'Jouer une petite finale'),
       h('div', { class: 'row' },
-        btn(drawn ? 'Refaire le tirage' : 'Tirer les poules au sort', draw, drawn ? '' : 'main', { disabled: n < 2 || s.groups > maxG || (!drawn && heads().length > maxHeads) }),
+        btn(drawn ? 'Refaire le tirage' : 'Tirer les poules au sort', draw, drawn ? '' : 'main', { disabled: n < 2 || s.groups > maxG || heads().length > maxHeads }),
         drawn && btn('Annuler le tirage', async () => {
           if (hasScores() && !await ask('Annuler le tirage ?', 'Les poules, tous les scores et la phase finale seront effacés. Les joueurs restent inscrits.', 'Annuler le tirage')) return;
           Object.assign(state, { groups: [], matches: [], ko: null }); commit();

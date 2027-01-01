@@ -25,3 +25,5 @@ Victoire 3 points, nul 1 point. Égalité : différence de buts, buts marqués, 
 - `js/app.js` : interface
 
 Police Barlow sous licence OFL (`fonts/OFL.txt`).
+
+À chaque mise à jour du code, augmenter `?v=` dans `index.html`, `js/app.js` et `js/store.js` : les navigateurs chargent alors tous les fichiers de la même version.

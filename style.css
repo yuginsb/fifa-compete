@@ -75,7 +75,7 @@ label.c input{width:20px;min-height:20px;height:20px}
 .ko b{font:700 1.35rem var(--cond)}
 .players{display:grid;gap:8px;list-style:none;margin:0;padding:0}
 .players li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px 44px;gap:8px}
-.players li.drawn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+.players li.drawn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px auto}
 .empty{text-align:center;padding:36px 16px;display:grid;gap:12px;justify-items:center}
 .note{background:var(--wash);border-radius:8px;padding:12px 14px}
 .note.warn{border:1px solid var(--red)}
@@ -94,3 +94,4 @@ td.pos{padding-left:10px;text-align:left}
 @media(max-width:480px){nav{gap:0;justify-content:space-between}nav button{font-size:1.05rem;padding:10px 6px}}
 button.star{font-size:1.5rem;line-height:1}button.star.on{color:var(--green)}
 .tag.head{display:inline-block;margin-left:8px;font-size:.75rem;padding:1px 7px}
+@media(max-width:480px){.players li.drawn{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.players li.drawn select{grid-column:1/-1}.players li.drawn{padding-bottom:8px;border-bottom:1px solid var(--line)}}
